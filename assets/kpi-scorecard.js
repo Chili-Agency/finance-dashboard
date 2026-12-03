@@ -306,8 +306,10 @@ function kpiDescription() {
 
 function kpiRenderDerived() {
     const s = state.kpi;
-    $('#kpi-rows').querySelectorAll('tr').forEach((tr) => {
-        const score = kpiScore(s.rows[Number(tr.dataset.i)]);
+    $('#kpi-rows').querySelectorAll('tr[data-i]').forEach((tr) => {
+        const row = s.rows[Number(tr.dataset.i)];
+        if (!row) return; // a linha de "sem KPIs" não tem data-i
+        const score = kpiScore(row);
         tr.querySelector('[data-score]').textContent = score === null ? '—' : kpiFmt(score);
     });
     const { total, scoredWeight, overall } = kpiOverall();
@@ -610,8 +612,9 @@ function kpiInit() {
     });
 
     document.querySelectorAll('.nav-item[data-view="kpi-scorecard"]').forEach((button) => button.addEventListener('click', async () => {
+        const loading = kpiLoadSaved(); // primeiro a permissão: um erro ao desenhar a tabela não pode impedir a busca
         if (!state.kpi.rows.length) kpiRebuild();
-        await kpiLoadSaved();
+        await loading;
         if (state.kpi.canEdit) kpiLoadUsers(); // a lista de usuários do ClickUp só é pedida a quem pode editar
     }));
     kpiApplyAccess();
