@@ -7,7 +7,8 @@ declare(strict_types=1);
  * POST   -> salva (cria ou atualiza pelo nome). O nome é montado aqui: KPI-YYYYMM-Sobrenome-Nome-Departamento (SEO, PPC, Tech, AM ou Creative).
  *           Score de cada KPI, score geral e zona são recalculados aqui (a página só mostra o mesmo cálculo).
  * DELETE -> remove pelo nome (?name=...).
- * Só admin (permissão kpi_scorecard). O envio ao ClickUp virá depois, por um workflow do n8n que lê estes registros.
+ * GET vale para quem vê a página (permissão kpi_scorecard) e devolve canEdit; POST e DELETE só para admin e kpi
+ * (permissão kpi_scorecard_edit). O envio ao ClickUp é feito por kpi-send.php, que lê estes registros.
  *
  * Regras (iguais às da descrição do scorecard no ClickUp):
  *   Score % = MIN(Actual / Target, 1.2) x 100            (Higher is better)
@@ -18,7 +19,10 @@ declare(strict_types=1);
 
 require __DIR__ . '/auth.php';
 $currentUser = auth_require_api();
-auth_require_permission($currentUser, 'kpi_scorecard');
+$kpiMethod = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+// Ver a lista: qualquer perfil que vê a página. Salvar e apagar: só quem pode editar.
+auth_require_permission($currentUser, $kpiMethod === 'GET' || $kpiMethod === 'HEAD' ? 'kpi_scorecard' : 'kpi_scorecard_edit');
+$kpiCanEdit = auth_can($currentUser, 'kpi_scorecard_edit');
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
@@ -34,7 +38,7 @@ try {
 
     switch ($_SERVER['REQUEST_METHOD'] ?? 'GET') {
         case 'GET':
-            kpi_respond(200, ['ready' => true, 'scorecards' => kpi_read_all($pdo)]);
+            kpi_respond(200, ['ready' => true, 'canEdit' => $kpiCanEdit, 'scorecards' => kpi_read_all($pdo)]);
 
         case 'POST':
             kpi_check_csrf();
@@ -63,7 +67,7 @@ try {
     kpi_respond(422, ['error' => $error->getMessage()]);
 } catch (PDOException $error) {
     if (($error->errorInfo[1] ?? null) === 1146) {
-        kpi_respond(200, ['ready' => false, 'scorecards' => [], 'error' => 'The scorecard table does not exist yet. Run sql/kpi_scorecards.sql on the database.']);
+        kpi_respond(200, ['ready' => false, 'canEdit' => $kpiCanEdit, 'scorecards' => [], 'error' => 'The scorecard table does not exist yet. Run sql/kpi_scorecards.sql on the database.']);
     }
     error_log('[kpi-scorecards] ' . $error->getMessage());
     kpi_respond(500, ['error' => 'Could not reach the database. Try again in a moment.']);

@@ -5,12 +5,14 @@ declare(strict_types=1);
  * Usuários do ClickUp para o dropdown "Account manager" do Edit account map (aba Account health).
  * Chama o webhook do workflow "Chili Finance - Account Health (ClickUp users)" no n8n
  * (N8N_WEBHOOK_AH_CLICKUP_USERS) com o mesmo X-API-Key (PPC_API_KEY) dos outros webhooks de Account Health.
- * Só quem pode editar o account map consulta.
+ * Só consulta quem pode editar o account map ou a página KPI scorecard (que usa a mesma lista).
  */
 
 require __DIR__ . '/auth.php';
 $currentUser = auth_require_api();
-auth_require_permission($currentUser, 'account_map');
+if (!auth_can($currentUser, 'account_map')) {
+    auth_require_permission($currentUser, 'kpi_scorecard_edit');
+}
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');

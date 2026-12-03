@@ -1,5 +1,5 @@
 <?php
-/* Página "KPI scorecard" (admin). Incluída pelo index.php; o comportamento está em assets/kpi-scorecard.js. */
+/* Página "KPI scorecard" (todos veem; só admin e kpi editam). Incluída pelo index.php; o comportamento está em assets/kpi-scorecard.js. */
 ?>
             <section class="view" id="kpi-scorecard-view" aria-labelledby="page-title">
                 <div class="section-intro">
@@ -11,6 +11,8 @@
                 </div>
 
                 <form class="panel kpi-form" id="kpi-form" novalidate>
+                    <p class="kpi-hint" id="kpi-readonly-note" hidden>You can view this page but not change it. Only admin and KPI accounts can edit, save or send scorecards.</p>
+                    <fieldset id="kpi-fieldset" style="border:0;margin:0;padding:0;min-width:0" disabled>
                     <div class="kpi-grid">
                         <label class="field"><span>Employee (ClickUp user)</span><select id="kpi-user"><option value="">Loading users…</option></select></label>
                         <label class="field"><span>Review month</span><input type="month" id="kpi-month" required></label>
@@ -64,6 +66,7 @@
                         <button type="submit" class="button-primary" id="kpi-save">Save scorecard</button>
                         <button type="button" class="button-secondary" id="kpi-send" disabled title="Save the scorecard first.">Send to ClickUp</button>
                     </div>
+                    </fieldset>
                 </form>
 
                 <div class="panel kpi-saved">

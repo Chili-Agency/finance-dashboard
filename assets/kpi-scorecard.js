@@ -1,5 +1,5 @@
 /*
- * Página "KPI scorecard" (admin): monta o scorecard de KPI de um usuário do ClickUp com a mesma estrutura da subtask do ClickUp
+ * Página "KPI scorecard" (todos veem; só admin e kpi editam): monta o scorecard de KPI de um usuário do ClickUp com a mesma estrutura da subtask do ClickUp
  * (nível, KPI 1-7 com peso/meta/atual/score/fonte/direção, score geral, zona, gerente) e salva em kpi-scorecards.php.
  * O envio ao ClickUp é feito pelo workflow do n8n (kpi-send.php).
  *
@@ -18,7 +18,7 @@ const KPI_TEMPLATE_DOC = 'Chili_KPI_OKR_Framework_2026_v3';
 // Modelos de KPI por departamento do ClickUp e cargo (assets/kpi-templates.js). Departamento sem modelo (ex.: Tech) começa sem KPIs.
 const kpiTemplatesOf = (department) => (typeof KPI_ROLE_TEMPLATES !== 'undefined' && KPI_ROLE_TEMPLATES.departments[department] && KPI_ROLE_TEMPLATES.departments[department].roles) || [];
 
-state.kpi = { users: [], usersStatus: 'idle', usersError: null, usersLoadedAt: 0, saved: [], savedStatus: 'idle', savedError: null, rows: [], monthLabel: '', basis: '', billableTouched: false, dueTouched: false, currentName: '', autoRole: '', dirty: false, sending: false, data: { status: 'idle', key: '', kpis: null, errors: [] } };
+state.kpi = { canEdit: false, users: [], usersStatus: 'idle', usersError: null, usersLoadedAt: 0, saved: [], savedStatus: 'idle', savedError: null, rows: [], monthLabel: '', basis: '', billableTouched: false, dueTouched: false, currentName: '', autoRole: '', dirty: false, sending: false, data: { status: 'idle', key: '', kpis: null, errors: [] } };
 
 const kpiEl = {
     form: () => $('#kpi-form'), user: () => $('#kpi-user'), manager: () => $('#kpi-manager'), month: () => $('#kpi-month'),
@@ -126,11 +126,23 @@ async function kpiLoadSaved() {
         s.saved = body.scorecards || [];
         s.savedStatus = body.ready === false ? 'off' : 'ready';
         s.savedError = body.error || null;
+        s.canEdit = body.canEdit === true; // o servidor decide; quem não pode editar vê a página travada
     } catch (error) {
         s.savedStatus = 'error';
         s.savedError = error.message;
     }
+    kpiApplyAccess();
     kpiRenderSaved();
+}
+
+// Trava (ou libera) o formulário inteiro: o fieldset desabilita todo campo e botão de uma vez, mesmo os desenhados depois.
+// A trava é só de tela; o servidor também recusa salvar, enviar e apagar sem a permissão.
+function kpiApplyAccess() {
+    const locked = !state.kpi.canEdit;
+    const fieldset = $('#kpi-fieldset');
+    if (fieldset) fieldset.disabled = locked;
+    const note = $('#kpi-readonly-note');
+    if (note) note.hidden = !locked;
 }
 
 function kpiRenderUsers() {
@@ -385,7 +397,7 @@ function kpiRenderSaved() {
         const clickup = sent
             ? `<span class="kpi-tag" data-source="${changed ? 'edited' : 'dashboard'}">${changed ? 'Changed since sent' : 'Sent'}</span><div class="client-sub">${escapeHtml(kpiWhen(sent))}</div>${link}`
             : '<span class="kpi-tag" data-source="manual">Not sent</span>';
-        const busy = s.sending ? ' disabled' : '';
+        const busy = s.sending || !s.canEdit ? ' disabled' : '';
         return `<tr data-i="${i}">
         <td><strong>${escapeHtml(card.name)}</strong>${p.provisional ? '<div class="client-sub">Provisional</div>' : ''}</td>
         <td>${escapeHtml(card.userName)}</td>
@@ -597,11 +609,12 @@ function kpiInit() {
         } catch (error) { kpiShowError(error.message); }
     });
 
-    document.querySelectorAll('.nav-item[data-view="kpi-scorecard"]').forEach((button) => button.addEventListener('click', () => {
-        kpiLoadUsers();
-        kpiLoadSaved();
+    document.querySelectorAll('.nav-item[data-view="kpi-scorecard"]').forEach((button) => button.addEventListener('click', async () => {
         if (!state.kpi.rows.length) kpiRebuild();
+        await kpiLoadSaved();
+        if (state.kpi.canEdit) kpiLoadUsers(); // a lista de usuários do ClickUp só é pedida a quem pode editar
     }));
+    kpiApplyAccess();
     kpiRenderUsers();
     kpiRenderTemplateOptions();
     kpiBuildRows();

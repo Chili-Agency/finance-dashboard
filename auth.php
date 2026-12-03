@@ -23,16 +23,20 @@ const AUTH_FRAME_ANCESTORS = ['https://app.clickup.com', 'https://*.clickup.com'
  *   manual_inputs: Target MRR, COGS e margem, outros custos de aquisição, juros de atraso,
  *                  importação da planilha de metas.
  *   sales_targets: meta de vendas da página Sales.
- *   kpi_scorecard: página KPI scorecard (só admin).
+ *   kpi_scorecard: ver a página KPI scorecard (todos os perfis).
+ *   kpi_scorecard_edit: usar os campos e botões da página KPI scorecard (salvar, enviar ao ClickUp, apagar). Só admin e kpi.
+ * O perfil kpi só mexe na página KPI scorecard; nas demais páginas só visualiza.
  * Perfil com lista vazia só visualiza. Perfil que não está aqui também não grava nada.
  */
 const AUTH_ROLES = [
-    'admin' => ['manual_inputs', 'sales_targets', 'cogs_sheet', 'account_map', 'kpi_scorecard'],
-    'sales' => ['sales_targets'],
-    'ppc' => [],
-    'seo' => [],
+    'admin' => ['manual_inputs', 'sales_targets', 'cogs_sheet', 'account_map', 'kpi_scorecard', 'kpi_scorecard_edit'],
+    'sales' => ['sales_targets', 'kpi_scorecard'],
+    'ppc' => ['kpi_scorecard'],
+    'seo' => ['kpi_scorecard'],
     // Soma de seo + ppc: só visualiza (nada de manual_inputs, sales_targets nem cogs_sheet).
-    'account_manager' => ['account_map'],
+    'account_manager' => ['account_map', 'kpi_scorecard'],
+    // Só mexe na página KPI scorecard (campos, salvar, enviar ao ClickUp, apagar). O resto do dashboard é só visualização.
+    'kpi' => ['kpi_scorecard', 'kpi_scorecard_edit'],
 ];
 
 function auth_start(): void
