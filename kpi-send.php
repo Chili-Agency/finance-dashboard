@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 /*
  * Envia um scorecard SALVO ao ClickUp, pelo workflow do n8n "KPI Scorecard Creation Workflow"
- * (webhook POST /kpi-scorecard-send, N8N_WEBHOOK_KPI_SEND). Só admin (permissão kpi_scorecard).
+ * (webhook POST /kpi-scorecard-send, N8N_WEBHOOK_KPI_SEND). Só admin e kpi (permissão kpi_scorecard_edit).
  * POST { "name": "KPI-202609-Cunha-Giovanna-PPC" }
  *
  * O registro é lido do banco aqui (a página não manda o conteúdo), então o que vai ao ClickUp é sempre o que está salvo.
@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 require __DIR__ . '/auth.php';
 $currentUser = auth_require_api();
-auth_require_permission($currentUser, 'kpi_scorecard');
+auth_require_permission($currentUser, 'kpi_scorecard_edit');
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');

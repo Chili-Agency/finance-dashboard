@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /*
- * Dados do ClickUp para o scorecard de KPI de um usuário (página KPI scorecard, só admin).
+ * Dados do ClickUp para o scorecard de KPI de um usuário (página KPI scorecard, só quem pode editar: admin e kpi).
  * GET ?userId=<id numérico do ClickUp>&month=YYYYMM
  * Chama o webhook do workflow "Data Fetching Workflow for KPIs" no n8n (N8N_WEBHOOK_KPI_DATA, POST /kpi-user-data)
  * com o mesmo X-API-Key (PPC_API_KEY) dos outros webhooks e devolve:
@@ -12,7 +12,7 @@ declare(strict_types=1);
 
 require __DIR__ . '/auth.php';
 $currentUser = auth_require_api();
-auth_require_permission($currentUser, 'kpi_scorecard');
+auth_require_permission($currentUser, 'kpi_scorecard_edit');
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
